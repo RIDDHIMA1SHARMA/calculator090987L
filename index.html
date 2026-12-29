@@ -1,0 +1,276 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simple Calculator</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  font-family: Arial, sans-serif;
+  background: linear-gradient(135deg, #eef2ff, #f8fafc);
+}
+
+.calculator {
+  width: min(100%, 350px);
+  padding: 22px;
+  border-radius: 24px;
+  background: #172033;
+  box-shadow: 0 24px 60px rgba(15,23,42,.22);
+}
+
+h1 {
+  color: #e2e8f0;
+  font-size: 18px;
+}
+
+.display {
+  min-height: 88px;
+  padding: 18px 14px;
+  margin-bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  border-radius: 14px;
+  background: #0b1220;
+  color: white;
+  overflow-wrap: anywhere;
+}
+
+#previous {
+  min-height: 20px;
+  color: #94a3b8;
+  font-size: 14px;
+}
+
+#current {
+  font-size: clamp(28px, 8vw, 38px);
+  font-weight: 600;
+}
+
+.keys {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+button {
+  border: 0;
+  border-radius: 13px;
+  min-height: 58px;
+  cursor: pointer;
+  background: #273449;
+  color: #f8fafc;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+button:hover {
+  filter: brightness(1.18);
+}
+
+button:active {
+  transform: scale(.96);
+}
+
+.operator {
+  background: #334b70;
+  color: #bfdbfe;
+}
+
+.utility {
+  background: #475569;
+  color: #e2e8f0;
+}
+
+.equals {
+  background: #6366f1;
+  color: white;
+}
+
+.zero {
+  grid-column: span 2;
+}
+
+.hint {
+  margin-top: 14px;
+  color: #94a3b8;
+  font-size: 12px;
+  text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<main class="calculator">
+  <h1>Simple Calculator</h1>
+
+  <section class="display">
+    <div id="previous"></div>
+    <div id="current">0</div>
+  </section>
+
+  <section class="keys">
+    <button class="utility" data-action="clear">AC</button>
+    <button class="utility" data-action="delete">DEL</button>
+    <button class="operator" data-value="%">%</button>
+    <button class="operator" data-value="/">÷</button>
+
+    <button data-value="7">7</button>
+    <button data-value="8">8</button>
+    <button data-value="9">9</button>
+    <button class="operator" data-value="*">×</button>
+
+    <button data-value="4">4</button>
+    <button data-value="5">5</button>
+    <button data-value="6">6</button>
+    <button class="operator" data-value="-">−</button>
+
+    <button data-value="1">1</button>
+    <button data-value="2">2</button>
+    <button data-value="3">3</button>
+    <button class="operator" data-value="+">+</button>
+
+    <button class="zero" data-value="0">0</button>
+    <button data-value=".">.</button>
+    <button class="equals" data-action="equals">=</button>
+  </section>
+
+  <p class="hint">Use your keyboard or tap the buttons</p>
+</main>
+
+<script>
+(() => {
+  const currentEl = document.getElementById('current');
+  const previousEl = document.getElementById('previous');
+
+  let expression = '';
+  let justCalculated = false;
+
+  function render() {
+    currentEl.textContent = expression || '0';
+  }
+
+  function append(value) {
+    if (justCalculated && /[0-9.]/.test(value))
+      expression = '';
+
+    justCalculated = false;
+
+    if (value === '.') {
+      const part = expression.split(/[+\-*/%]/).pop();
+
+      if (part.includes('.')) return;
+      if (!part) value = '0.';
+    }
+
+    if (/[+\-*/%]/.test(value) && !expression && value !== '-')
+      return;
+
+    if (/[+\-*/%]/.test(value) &&
+        /[+\-*/%]$/.test(expression)) {
+      expression = expression.slice(0, -1);
+    }
+
+    expression += value;
+    render();
+  }
+
+  function calculate() {
+    if (!expression ||
+        !/^[0-9+\-*/%.() ]+$/.test(expression))
+      return;
+
+    try {
+      const result = Function(
+        '"use strict"; return (' + expression + ')'
+      )();
+
+      if (!Number.isFinite(result))
+        throw new Error('Invalid');
+
+      previousEl.textContent = expression + ' =';
+
+      expression = String(
+        Number(result.toPrecision(12))
+      );
+
+      justCalculated = true;
+      render();
+
+    } catch {
+      previousEl.textContent = 'Check your calculation';
+      expression = '';
+      render();
+    }
+  }
+
+  document.querySelector('.keys')
+    .addEventListener('click', (event) => {
+
+      const button = event.target.closest('button');
+      if (!button) return;
+
+      const action = button.dataset.action;
+
+      if (action === 'clear') {
+        expression = '';
+        previousEl.textContent = '';
+        justCalculated = false;
+        render();
+      }
+
+      else if (action === 'delete') {
+        expression = expression.slice(0, -1);
+        justCalculated = false;
+        render();
+      }
+
+      else if (action === 'equals') {
+        calculate();
+      }
+
+      else {
+        append(button.dataset.value);
+      }
+    });
+
+  document.addEventListener('keydown', (event) => {
+
+    if (/^[0-9.+\-*/%]$/.test(event.key))
+      append(event.key);
+
+    else if (event.key === 'Enter' || event.key === '=') {
+      event.preventDefault();
+      calculate();
+    }
+
+    else if (event.key === 'Backspace') {
+      expression = expression.slice(0, -1);
+      render();
+    }
+
+    else if (event.key === 'Escape') {
+      expression = '';
+      previousEl.textContent = '';
+      render();
+    }
+  });
+
+})();
+</script>
+
+</body>
+</html>
